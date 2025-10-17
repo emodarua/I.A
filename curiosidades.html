@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Simples: Curiosidades e FAQ</title>
+    <!-- Carregamento do Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração de Cores e Fontes Neon/Dark -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'dark-primary': '#0A0A0A', // Fundo principal ultra-escuro
+                        'light-subtle': '#E5E7EB', // Texto principal (cinza suave)
+                        'accent-neon-cyan': '#00FFFF', // Ciano Elétrico (Destaque Principal)
+                        'accent-neon-magenta': '#FF00FF', // Magenta Elétrico
+                        'accent-neon-green': '#39FF14', // Verde Elétrico
+                    },
+                    keyframes: {
+                        'fade-in-up': {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'neon-pulse': {
+                            '0%, 100%': { 'box-shadow': '0 0 10px #00FFFF, 0 0 20px #00FFFF, 0 0 40px rgba(0, 255, 255, 0.4)' },
+                            '50%': { 'box-shadow': '0 0 15px #00FFFF, 0 0 30px #00FFFF, 0 0 50px rgba(0, 255, 255, 0.6)' },
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fade-in-up 1s ease-out',
+                        'neon-pulse-slow': 'neon-pulse 8s ease-in-out infinite alternate',
+                    }
+                },
+            }
+        }
+    </script>
+    <style>
+        /* Estilização de Fundo (Herdado) */
+        .background-glow {
+            position: fixed; 
+            width: 70vw;
+            height: 70vh;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.15) 0%, rgba(10, 10, 10, 0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.8;
+            animation: neon-pulse-slow 8s ease-in-out infinite alternate;
+        }
+
+        #neon-canvas {
+            position: fixed; 
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Estilos do Accordion (Perguntas) */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), padding 0.5s ease-out;
+            opacity: 0;
+            /* A fonte da resposta é mantida grande */
+        }
+        .accordion-content.active {
+            max-height: 500px;
+            padding-top: 1rem;
+            opacity: 1;
+        }
+        
+        /* Estilo base do header do accordion */
+        .accordion-header {
+            border: 2px solid transparent; /* Para garantir consistência no box-shadow */
+            transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        /* Efeito de hover sutil no header */
+        .accordion-header:hover {
+            background-color: rgba(255, 0, 255, 0.05);
+        }
+        
+        /* Estilo do ícone de rotação */
+        .accordion-icon {
+            transition: transform 0.3s ease, color 0.3s ease;
+        }
+        .accordion-header[aria-expanded="true"] .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Novas Classes para cores no clique (Mudança de Fundo e Borda do Header) */
+        .header-cyan { 
+            background-color: rgba(0, 255, 255, 0.1) !important; 
+            border-color: #00FFFF !important; 
+            box-shadow: 0 0 12px rgba(0, 255, 255, 0.4) !important; 
+        }
+        .header-magenta { 
+            background-color: rgba(255, 0, 255, 0.1) !important; 
+            border-color: #FF00FF !important; 
+            box-shadow: 0 0 12px rgba(255, 0, 255, 0.4) !important; 
+        }
+        .header-green { 
+            background-color: rgba(57, 255, 20, 0.1) !important; 
+            border-color: #39FF14 !important; 
+            box-shadow: 0 0 12px rgba(57, 255, 20, 0.4) !important; 
+        }
+        
+        /* Efeito de destaque para os cards de Curiosidades (mantido) */
+        .curiosity-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border 0.3s ease;
+            border: 1px solid #1f2937;
+        }
+        .curiosity-card:hover {
+            transform: translateY(-5px); 
+            box-shadow: 0 10px 20px rgba(0, 255, 255, 0.2), 0 0 20px rgba(0, 255, 255, 0.1);
+            border: 1px solid #00FFFF;
+        }
+        
+        /* Estilização para a Mensagem (Toast) - Mantida por segurança */
+        #message-box {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 1rem 1.5rem;
+            background-color: #1a1a1a;
+            color: #00FFFF;
+            border: 2px solid #00FFFF;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 255, 255, 0.4);
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            transform: translateY(100%);
+        }
+        #message-box.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="font-sans bg-dark-primary text-light-subtle min-h-screen relative overflow-x-hidden flex flex-col items-center">
+
+    <!-- Canvas para o Fundo Estático (Grid/Circuito) -->
+    <canvas id="neon-canvas"></canvas>
+
+    <!-- Efeito de Fundo Sutil (Neon Glow Central) -->
+    <div class="background-glow"></div>
+
+    <!-- Mensagem de Confirmação Temporária -->
+    <div id="message-box"></div>
+    
+    <div class="container mx-auto px-6 py-10 lg:py-20 lg:max-w-6xl z-10">
+
+        <!-- Header e Título Principal -->
+        <header class="mb-16 text-center animate-fade-in-up">
+            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight mb-4">
+                <span class="text-accent-neon-cyan">::</span> Insights Essenciais <span class="text-accent-neon-cyan">::</span>
+            </h1>
+            <p class="text-xl sm:text-2xl font-light text-gray-400">Desvendando a I.A. de forma <strong class="text-accent-neon-magenta">prática e acessível</strong>.</p>
+        </header>
+
+        <!-- Seção 1: 10 Curiosidades Fascinantes -->
+        <section class="mb-20 animate-fade-in-up" style="animation-delay: 0.2s;">
+            <h2 class="text-3xl sm:text-4xl font-bold mb-8 text-accent-neon-green border-b border-gray-800 pb-4 text-center md:text-left">
+                <span class="text-light-subtle">1.0</span> Curiosidades que Mudaram a História
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Curiosidade 1 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">01. O Teste de Turing</span>
+                    <p class="text-lg md:text-xl text-gray-400">Criado por Alan Turing em 1950, este não é um teste de QI, mas sim de <strong class="text-light-subtle">imitação.</strong> Se um humano não conseguir distinguir se está conversando com uma máquina ou outra pessoa, a máquina 'passa' no teste. É a base filosófica da IA moderna.</p>
+                </div>
+                <!-- Curiosidade 2 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">02. O Inverno da IA</span>
+                    <p class="text-lg md:text-xl text-gray-400">A IA já passou por períodos (os 'Invernos') onde o financiamento e o interesse secaram devido a <strong class="text-light-subtle">expectativas exageradas</strong> não cumpridas. A era atual de ouro só começou graças ao poder de processamento da GPU e aos Big Data.</p>
+                </div>
+                <!-- Curiosidade 3 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">03. Machine Learning ≠ IA</span>
+                    <p class="text-lg md:text-xl text-gray-400">Machine Learning (ML) é um <span class="text-accent-neon-magenta">subcampo da IA</span>. IA é o conceito geral; ML é o método que permite à IA aprender a partir de dados <strong class="text-light-subtle">sem ser explicitamente programada</strong> para cada tarefa.</p>
+                </div>
+                <!-- Curiosidade 4 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">04. O Primeiro Robô Cidadão</span>
+                    <p class="text-lg md:text-xl text-gray-400">A robô humanóide <strong class="text-accent-neon-green">Sophia</strong>, criada pela Hanson Robotics, recebeu cidadania plena na Arábia Saudita em 2017. Isso levanta questões éticas e legais sobre os direitos de entidades não-humanas.</p>
+                </div>
+                <!-- Curiosidade 5 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">05. A Descoberta de Medicamentos</span>
+                    <p class="text-lg md:text-xl text-gray-400">A IA acelera drasticamente a <strong class="text-light-subtle">descoberta de novos medicamentos</strong> e vacinas, analisando milhões de compostos em dias, uma tarefa que levaria décadas a cientistas humanos em laboratórios convencionais.</p>
+                </div>
+                <!-- Curiosidade 6 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">06. Deep Blue vs. Kasparov</span>
+                    <p class="text-lg md:text-xl text-gray-400">Em 1997, o computador Deep Blue da IBM venceu o campeão mundial de xadrez Garry Kasparov. Não era uma IA de aprendizado, mas sim de <span class="text-accent-neon-magenta">força bruta de cálculo</span>, marcando um ponto de virada simbólico.</p>
+                </div>
+                <!-- Curiosidade 7 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">07. O Efeito ELIZA</span>
+                    <p class="text-lg md:text-xl text-gray-400">ELIZA (1966), um dos primeiros programas de chatbot, era tão convincente que alguns usuários acreditavam estar conversando com um terapeuta humano, demonstrando o <strong class="text-accent-neon-green">poder da ilusão da inteligência</strong>.</p>
+                </div>
+                <!-- Curiosidade 8 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">08. Viés Algorítmico</span>
+                    <p class="text-lg md:text-xl text-gray-400">Se uma IA é treinada com dados que refletem preconceitos humanos, ela aprenderá e propagará esses preconceitos. O <strong class="text-light-subtle">treinamento de dados é a chave</strong> para uma IA justa.</p>
+                </div>
+                <!-- Curiosidade 9 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">09. O Gênio por Trás de TUDO</span>
+                    <p class="text-lg md:text-xl text-gray-400">A IA que hoje desenha imagens e escreve textos é baseada em <span class="text-accent-neon-magenta">Redes Neurais Artificiais (RNAs)</span>, uma estrutura de algoritmos que tenta imitar a rede de neurônios do cérebro humano.</p>
+                </div>
+                <!-- Curiosidade 10 -->
+                <div class="curiosity-card p-6 bg-gray-900 rounded-2xl shadow-xl">
+                    <span class="text-2xl font-bold text-accent-neon-cyan block mb-2">10. IA e Sustentabilidade</span>
+                    <p class="text-lg md:text-xl text-gray-400">A IA está sendo usada para otimizar redes elétricas, prever falhas em equipamentos e gerenciar recursos naturais, tornando-se uma <strong class="text-accent-neon-green">ferramenta essencial</strong> na luta contra as mudanças climáticas.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção 2: 10 Perguntas Essenciais (FAQ com Accordion Interativo) -->
+        <section class="mb-20 animate-fade-in-up" style="animation-delay: 0.4s;">
+            <h2 class="text-3xl sm:text-4xl font-bold mb-8 text-accent-neon-magenta border-b border-gray-800 pb-4 text-center md:text-left">
+                <span class="text-light-subtle">2.0</span> Perguntas Essenciais para Entender e Usar a I.A.
+            </h2>
+            
+            <div class="space-y-4" id="accordion-container">
+                
+                <!-- Pergunta 1 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <!-- A fonte da pergunta (header) foi aumentada para 2xl -->
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="0">
+                        O que é a diferença entre IA Forte e IA Fraca?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <!-- O texto da resposta (content) já estava grande (text-lg) e foi mantido -->
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p><strong>IA Fraca (Narrow AI):</strong> É a maioria da IA que usamos hoje (Siri, ChatGPT). Ela é projetada para <span class="text-accent-neon-cyan">realizar uma tarefa específica</span>, como jogar xadrez ou reconhecer rostos. Ela não tem consciência.</p>
+                        <p class="mt-2"><strong>IA Forte (General AI - AGI):</strong> É uma IA hipotética com a <strong class="text-accent-neon-magenta">capacidade cognitiva de um humano</strong>, capaz de aprender, resolver qualquer problema e ter consciência. Ainda não existe.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 2 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="1">
+                        A IA vai roubar meu emprego? Como me adapto?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>A IA provavelmente <span class="text-accent-neon-cyan">transformará, e não roubará</span>, a maioria dos empregos. Ela automatiza tarefas repetitivas, liberando os humanos para se concentrarem em atividades que exigem <strong class="text-light-subtle">criatividade, empatia e tomada de decisão estratégica</strong>.</p>
+                        <p class="mt-2">A adaptação envolve <strong class="text-accent-neon-green">aprender a operar a IA</strong> como uma ferramenta, focando em habilidades de *prompt engineering* e resolução de problemas complexos que a máquina não pode fazer sozinha.</p>
+                    </div>
+                </div>
+                
+                <!-- Pergunta 3 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="2">
+                        O que é o "Aprendizado de Máquina" (Machine Learning)?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>Machine Learning (ML) é o campo da IA que dá aos computadores a <strong class="text-accent-neon-magenta">capacidade de aprender com dados</strong>. Em vez de escrever um código que diz à máquina *exatamente* o que fazer, fornecemos milhões de exemplos para que ela encontre padrões e crie sua própria lógica de previsão ou classificação.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 4 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="3">
+                        A IA é capaz de ter emoções ou consciência?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>Até o momento, <span class="text-accent-neon-cyan">Não.</span> As IAs atuais são modelos matemáticos avançados. Elas podem <strong class="text-light-subtle">simular</strong> emoções em textos (como o ton de voz), mas isso é apenas um padrão linguístico treinado, não uma experiência subjetiva. A consciência continua sendo um mistério biológico.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 5 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="4">
+                        O que significa "Treinar um Modelo"?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>Treinar um modelo é o processo de <strong class="text-accent-neon-green">alimentá-lo com grandes volumes de dados</strong>. Por exemplo, para treinar uma IA a reconhecer gatos, você a alimenta com milhares de imagens de gatos e não-gatos. O modelo ajusta seus "pesos" internos (parâmetros) até que possa prever corretamente se uma imagem desconhecida é um gato ou não.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 6 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="5">
+                        Qual é o uso mais simples da IA no meu dia a dia?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>O uso mais comum e discreto é o <span class="text-accent-neon-magenta">sistema de recomendação.</span> Seja no Netflix (sugerindo o próximo filme), no Spotify (sugerindo a próxima música) ou no Amazon (sugerindo produtos), a IA está sempre aprendendo seus gostos para manter seu engajamento.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 7 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="6">
+                        O que é Ética na IA?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>Ética na IA é o estudo e desenvolvimento de <strong class="text-light-subtle">diretrizes e princípios</strong> para garantir que os sistemas de IA sejam justos, transparentes, responsáveis e não causem danos. O objetivo é evitar o viés algorítmico e garantir o respeito aos direitos humanos.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 8 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="7">
+                        A IA pode cometer erros?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p><strong class="text-accent-neon-cyan">Sim, constantemente.</strong> A IA não é perfeita; ela é tão boa quanto os dados que a treinam. Erros (ou <span class="text-accent-neon-green">"alucinações"</span>, como no caso de LLMs) ocorrem quando a IA encontra dados ambíguos, incompletos ou simplesmente quando seu modelo prevê uma resposta incorreta. A supervisão humana continua sendo essencial.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 9 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="8">
+                        Como eu posso começar a usar a IA agora?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>Comece com <span class="text-accent-neon-magenta">ferramentas de Geração de Conteúdo</span> (como ChatGPT ou Gemini) para resumir textos, gerar ideias ou criar rascunhos de e-mails. Para design, experimente ferramentas de <strong class="text-light-subtle">Geração de Imagem</strong> (como Midjourney ou DALL-E). O primeiro passo é a experimentação diária.</p>
+                    </div>
+                </div>
+
+                <!-- Pergunta 10 -->
+                <div class="accordion-item bg-gray-900 rounded-xl border border-gray-800 shadow-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-6 text-left text-2xl font-semibold text-light-subtle rounded-xl transition duration-300" aria-expanded="false" data-index="9">
+                        O que é "Prompt Engineering"?
+                        <span class="accordion-icon text-accent-neon-cyan transform transition duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-6 pb-6 text-lg text-gray-400 leading-relaxed">
+                        <p>É a arte e ciência de <strong class="text-accent-neon-green">criar comandos (prompts) eficazes</strong> para modelos de IA generativa. Um bom prompt é claro, específico e muitas vezes dá um <span class="text-light-subtle">"papel"</span> para a IA (ex: "Aja como um professor de história..."). Dominar isso é a habilidade digital mais valiosa da década.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Rodapé Elegante -->
+        <footer class="mt-24 pt-12 pb-8 border-t-2 border-accent-neon-cyan/50 animate-fade-in-up" style="animation-delay: 0.6s;">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto p-6 bg-gray-900/50 rounded-xl border border-gray-800 shadow-xl">
+                <!-- Coluna 1: Logo/Assinatura -->
+                <div class="text-center md:text-left">
+                    <h4 class="text-2xl font-extrabold mb-2 text-accent-neon-cyan">IA DESCOMPLICADA</h4>
+                    <p class="text-sm text-gray-500">Desenvolvido com paixão por <span class="text-accent-neon-magenta">Front-End Elegante</span>.</p>
+                </div>
+
+                <!-- Coluna 2: Links Rápidos (Placeholder) -->
+                <div class="text-center">
+                    <h5 class="text-lg font-semibold mb-3 text-light-subtle">Navegação Rápida</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="text-gray-400 hover:text-accent-neon-cyan transition duration-300">Menu Principal</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-accent-neon-cyan transition duration-300">Termos de Uso</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-accent-neon-cyan transition duration-300">Política de Privacidade</a></li>
+                    </ul>
+                </div>
+
+                <!-- Coluna 3: Contato/Social -->
+                <div class="text-center md:text-right">
+                    <h5 class="text-lg font-semibold mb-3 text-light-subtle">Conecte-se</h5>
+                    <div class="flex justify-center md:justify-end space-x-4">
+                        <a href="#" class="text-accent-neon-cyan hover:text-white transition duration-300 text-xl" title="LinkedIn">in</a>
+                        <a href="#" class="text-accent-neon-cyan hover:text-white transition duration-300 text-xl" title="GitHub">gh</a>
+                        <a href="#" class="text-accent-neon-cyan hover:text-white transition duration-300 text-xl" title="Twitter/X">X</a>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 text-center text-gray-600 text-xs">
+                © 2025 IA Descomplicada. Arquitetura por :: EMO PROGRAMS ::
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Array de classes de cores para o ciclo de gamificação no clique
+        const neonColors = ['header-cyan', 'header-magenta', 'header-green'];
+        
+        // Mantido: Toast message function
+        function showMessage(message) {
+            const msgBox = document.getElementById('message-box');
+            msgBox.textContent = message;
+            msgBox.classList.add('show');
+
+            setTimeout(() => {
+                msgBox.classList.remove('show');
+            }, 3000);
+        }
+
+        // --- CÓDIGO JAVASCRIPT PARA FUNDO ESTÁTICO (CANVAS) ---
+
+        /**
+         * Desenha um fundo estático de grid/circuito no canvas.
+         */
+        function drawStaticBackground() {
+            const canvas = document.getElementById('neon-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = '#00FFFF'; 
+            ctx.lineWidth = 0.5; 
+            ctx.globalAlpha = 0.04; 
+            ctx.shadowColor = '#00FFFF';
+            ctx.shadowBlur = 1; 
+
+            const gridSize = 80;
+
+            // Desenhar um Grid Horizontal e Vertical Sutil
+            for (let x = gridSize; x < w; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = gridSize; y < h; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            
+            // Desenhar algumas linhas diagonais (simulando cabos/conexões)
+            ctx.globalAlpha = 0.02; 
+            ctx.lineWidth = 1;
+            ctx.shadowBlur = 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(w * 0.05, 0);
+            ctx.lineTo(w * 0.95, h);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(w * 0.95, 0);
+            ctx.lineTo(w * 0.05, h);
+            ctx.stroke();
+
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+        }
+
+        // --- CÓDIGO JAVASCRIPT PARA ACORDION (INTERATIVIDADE GAMIFICADA) ---
+        
+        /**
+         * Inicializa o mecanismo de Accordion com a funcionalidade de coloração no clique.
+         */
+        function initAccordion() {
+            const headers = document.querySelectorAll('.accordion-header');
+
+            headers.forEach(header => {
+                header.addEventListener('click', () => {
+                    const expanded = header.getAttribute('aria-expanded') === 'true';
+                    const content = header.nextElementSibling;
+                    const item = header.closest('.accordion-item');
+
+                    // Fecha o item clicado se já estiver aberto
+                    if (expanded) {
+                        header.setAttribute('aria-expanded', 'false');
+                        content.classList.remove('active');
+                        
+                        // Remove todas as classes de cor/glow do header
+                        header.classList.remove(...neonColors);
+                        // Retorna o item pai (com a borda padrao)
+                        item.classList.add('border-gray-800'); 
+                        
+                        // Garante que o ícone retorne à cor padrão (a cor é definida pelo CSS)
+                        header.querySelector('.accordion-icon').style.color = ''; 
+                    } else {
+                        // Fecha todos os outros itens abertos e remove suas cores
+                        document.querySelectorAll('.accordion-header[aria-expanded="true"]').forEach(openHeader => {
+                            const openItem = openHeader.closest('.accordion-item');
+                            openHeader.setAttribute('aria-expanded', 'false');
+                            openHeader.nextElementSibling.classList.remove('active');
+                            
+                            // Limpa cores dos headers fechados
+                            openHeader.classList.remove(...neonColors); 
+                            openItem.classList.add('border-gray-800');
+                            openHeader.querySelector('.accordion-icon').style.color = '';
+                        });
+
+                        // Abre o item clicado
+                        header.setAttribute('aria-expanded', 'true');
+                        content.classList.add('active');
+
+                        // Adiciona o Efeito de Gamificação/Cores no HEADER CLICADO
+                        
+                        // 1. Remove a borda padrão do item pai
+                        item.classList.remove('border-gray-800');
+                        
+                        // 2. Determina a cor com base no índice para um ciclo previsível
+                        const index = parseInt(header.dataset.index);
+                        const colorClass = neonColors[index % neonColors.length];
+                        
+                        // 3. Adiciona a classe de cor e glow ao HEADER (a caixa de texto da pergunta)
+                        header.classList.add(colorClass); 
+
+                        // 4. Garante que o ícone também receba a cor para maior contraste
+                        const iconColor = colorClass === 'header-cyan' ? '#00FFFF' : 
+                                          colorClass === 'header-magenta' ? '#FF00FF' : '#39FF14';
+                        header.querySelector('.accordion-icon').style.color = iconColor;
+                    }
+                });
+            });
+        }
+
+
+        // Inicialização Principal
+        window.onload = function () {
+             // 1. Desenha o fundo estático
+             drawStaticBackground();
+
+             // 2. Garante que o fundo seja redesenhado em resize
+             window.addEventListener('resize', drawStaticBackground);
+             
+             // 3. Inicializa o Accordion
+             initAccordion();
+        }
+    </script>
+</body>
+</html>

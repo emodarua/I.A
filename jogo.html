@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Simples: Jogo Navegador Neural</title>
+    <!-- Carregamento do Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração de Cores e Fontes Neon/Dark (mesma do index.html) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'dark-primary': '#0A0A0A',
+                        'light-subtle': '#E5E7EB',
+                        'accent-neon-cyan': '#00FFFF',
+                        'accent-neon-magenta': '#FF00FF',
+                        'accent-neon-green': '#39FF14',
+                    },
+                    keyframes: {
+                        'fade-in-up': {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'neon-pulse': {
+                            '0%, 100%': { 'box-shadow': '0 0 10px #00FFFF, 0 0 20px #00FFFF, 0 0 30px #00FFFF' },
+                            '50%': { 'box-shadow': '0 0 15px #00FFFF, 0 0 25px #00FFFF, 0 0 40px #00FFFF' },
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fade-in-up 1s ease-out',
+                        'neon-pulse-slow': 'neon-pulse 3s ease-in-out infinite alternate',
+                    }
+                },
+            }
+        }
+    </script>
+    <style>
+        /* Estilização para o gradiente de fundo sutil Neon */
+        .background-glow {
+            position: fixed;
+            width: 70vw;
+            height: 70vh;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.15) 0%, rgba(10, 10, 10, 0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Canvas para o fundo estático (Grid/Circuito) */
+        #neon-canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        
+        /* Estilização para a Tela de Jogo (Canvas) */
+        #gameCanvas {
+            background-color: rgba(10, 10, 10, 0.8); /* Fundo semi-transparente para ver o grid atrás */
+            border-radius: 1rem;
+            border: 2px solid var(--neon-color, #00FFFF);
+            box-shadow: 0 0 15px var(--neon-color, #00FFFF), 0 0 25px var(--neon-color, #00FFFF);
+        }
+
+        /* Modal para mensagens de início/fim de jogo */
+        #gameModal {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+        
+        /* Efeito de cursor piscando para o texto de boot */
+        #modalText span {
+            border-right: .1em solid #00FFFF;
+            animation: blink-caret .75s step-end infinite;
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #00FFFF; }
+        }
+
+    </style>
+</head>
+<body class="font-sans bg-dark-primary text-light-subtle min-h-screen relative overflow-hidden flex flex-col items-center justify-center p-4">
+
+    <!-- Canvas para o Fundo Estático (Grid/Circuito) -->
+    <canvas id="neon-canvas-bg"></canvas>
+
+    <!-- Efeito de Fundo Sutil (Neon Glow Central) -->
+    <div class="background-glow"></div>
+
+    <!-- Container Principal do Jogo -->
+    <div id="game-container" class="w-full max-w-5xl bg-gray-900/80 backdrop-blur-sm p-6 md:p-8 rounded-3xl border-2 border-accent-neon-cyan shadow-2xl shadow-accent-neon-cyan/20 z-10 animate-fade-in-up">
+        
+        <!-- Cabeçalho do Jogo -->
+        <header class="text-center mb-4">
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">
+                Navegador <span class="text-accent-neon-cyan">Neural</span>
+            </h1>
+            <p class="text-lg text-gray-400 mt-2">Guie o pulso de dados pela rede. Evite os erros!</p>
+        </header>
+
+        <!-- Painel de Informações (Score, Nível) -->
+        <div class="flex justify-between items-center mb-4 text-xl font-semibold px-2">
+            <div>Nível: <span id="level" class="text-accent-neon-green">1</span></div>
+            <div>Pontos: <span id="score" class="text-accent-neon-green">0</span></div>
+        </div>
+
+        <!-- Canvas do Jogo -->
+        <div class="relative flex justify-center">
+            <canvas id="gameCanvas" width="700" height="700" class="w-full max-w-2xl aspect-square"></canvas>
+            
+            <!-- Modal de Jogo -->
+            <div id="gameModal" class="absolute inset-0 bg-dark-primary/90 flex flex-col justify-center items-center text-center rounded-2xl p-4 opacity-100 transform scale-100">
+                <h2 id="modalTitle" class="text-4xl font-bold text-accent-neon-cyan mb-4">INICIALIZANDO SISTEMA...</h2>
+                <p id="modalText" class="text-xl mb-6 min-h-[112px] w-10/12"><span id="typewriter-cursor"></span></p>
+                <button id="startButton" class="w-1/2 py-3 bg-accent-neon-cyan text-dark-primary rounded-xl font-bold text-lg hover:bg-opacity-80 transition-all duration-300 shadow-md hover:scale-105 opacity-0 cursor-not-allowed">
+                    CONECTAR
+                </button>
+            </div>
+        </div>
+
+        <!-- Controles e Opções -->
+        <div class="mt-8 flex flex-col sm:flex-row justify-center items-center gap-6">
+            <button id="resetButton" class="w-full sm:w-auto px-10 py-3 bg-accent-neon-magenta text-dark-primary rounded-xl font-bold text-lg hover:bg-opacity-80 transition duration-300 shadow-md">Reiniciar Nível</button>
+            <a href="INDEX.HTML" class="w-full sm:w-auto text-center px-10 py-3 bg-gray-700 text-light-subtle rounded-xl font-bold text-lg hover:bg-gray-600 transition duration-300">Voltar ao Menu</a>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÕES E ESTADO DO JOGO ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const levelDisplay = document.getElementById('level');
+        const scoreDisplay = document.getElementById('score');
+        const modal = document.getElementById('gameModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalText = document.getElementById('modalText');
+        const startButton = document.getElementById('startButton');
+        const resetButton = document.getElementById('resetButton');
+        const typeWriterCursor = document.getElementById('typewriter-cursor');
+
+        let TILE_SIZE = 40;
+        let ROWS, COLS;
+        let level = 1;
+        let score = 0;
+        let grid = [];
+        let player = { x: 1, y: 1 };
+        let goal = { x: 1, y: 1 };
+        let knowledgePoints = [];
+        let errorNodes = [];
+        let gameActive = false;
+        
+        // --- LÓGICA DE GERAÇÃO DO LABIRINTO (NEURAL NETWORK) ---
+        function initializeGrid() {
+            COLS = Math.floor(canvas.width / TILE_SIZE);
+            ROWS = Math.floor(canvas.height / TILE_SIZE);
+            
+            if (COLS % 2 === 0) COLS--;
+            if (ROWS % 2 === 0) ROWS--;
+
+            grid = Array.from({ length: ROWS }, () => Array(COLS).fill(1)); // 1 = Parede
+            generateMaze(1, 1);
+
+            player.x = 1;
+            player.y = 1;
+            goal.x = COLS - 2;
+            goal.y = ROWS - 2;
+            grid[goal.y][goal.x] = 2; // 2 = Objetivo
+
+            placeItems();
+        }
+
+        function generateMaze(cx, cy) {
+            grid[cy][cx] = 0; // 0 = Caminho
+            const directions = [[0, -2], [0, 2], [-2, 0], [2, 0]];
+            directions.sort(() => Math.random() - 0.5);
+
+            for (const [dx, dy] of directions) {
+                const nx = cx + dx;
+                const ny = cy + dy;
+                if (nx > 0 && nx < COLS - 1 && ny > 0 && ny < ROWS - 1 && grid[ny][nx] === 1) {
+                    // FIX: Carve the wall between the current cell (cx, cy) and the next cell (nx, ny)
+                    grid[cy + dy / 2][cx + dx / 2] = 0;
+                    generateMaze(nx, ny);
+                }
+            }
+        }
+        
+        function placeItems() {
+            knowledgePoints = [];
+            errorNodes = [];
+            const numKnowledge = 2 + level;
+            const numErrors = 1 + Math.floor(level / 2);
+
+            for (let i = 0; i < numKnowledge; i++) {
+                placeRandomItem(knowledgePoints, 3); // 3 = Ponto de Conhecimento
+            }
+            for (let i = 0; i < numErrors; i++) {
+                placeRandomItem(errorNodes, 4); // 4 = Erro
+            }
+        }
+        
+        function placeRandomItem(itemArray, type) {
+            let placed = false;
+            while (!placed) {
+                let x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                let y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+                if (grid[y][x] === 0) {
+                    grid[y][x] = type;
+                    itemArray.push({ x, y });
+                    placed = true;
+                }
+            }
+        }
+
+        // --- LÓGICA DE DESENHO NO CANVAS ---
+        function draw() {
+            if (!gameActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawPlayer();
+        }
+
+        function drawGrid() {
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const type = grid[y][x];
+                    if (type === 1) {
+                        drawNeonRect(x, y, '#222');
+                    } else if (type === 2) {
+                        drawNeonCircle(x, y, '#39FF14', 0.45);
+                    } else if (type === 3) {
+                        drawNeonCircle(x, y, '#39FF14', 0.25);
+                    } else if (type === 4) {
+                        drawNeonCircle(x, y, '#FF00FF', 0.35, true);
+                    }
+                }
+            }
+        }
+        
+        function drawPlayer() {
+            drawNeonCircle(player.x, player.y, '#00FFFF', 0.4);
+        }
+
+        function drawNeonRect(x, y, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        }
+
+        function drawNeonCircle(x, y, color, radiusFactor, pulse = false) {
+            const centerX = x * TILE_SIZE + TILE_SIZE / 2;
+            const centerY = y * TILE_SIZE + TILE_SIZE / 2;
+            let radius = TILE_SIZE * radiusFactor;
+
+            if (pulse) {
+                const pulseAmount = Math.sin(Date.now() * 0.005) * 2;
+                radius += pulseAmount;
+            }
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 15;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        // --- LÓGICA DE MOVIMENTO E COLISÃO ---
+        function movePlayer(dx, dy) {
+            if (!gameActive) return;
+            
+            const nextX = player.x + dx;
+            const nextY = player.y + dy;
+
+            if (nextX >= 0 && nextX < COLS && nextY >= 0 && nextY < ROWS) {
+                const nextTile = grid[nextY][nextX];
+                if (nextTile !== 1) {
+                    player.x = nextX;
+                    player.y = nextY;
+                    checkCollision();
+                }
+            }
+        }
+        
+        function checkCollision() {
+            const currentTile = grid[player.y][player.x];
+            if (currentTile === 2) {
+                levelUp();
+            } else if (currentTile === 3) {
+                score += 10;
+                scoreDisplay.textContent = score;
+                grid[player.y][player.x] = 0;
+            } else if (currentTile === 4) {
+                gameOver("Você encontrou um erro na rede! O pulso foi perdido.");
+            }
+        }
+
+        // --- CONTROLE DO JOGO ---
+        function startGame() {
+            hideModal();
+            initializeGrid();
+            updateUI();
+            gameActive = true;
+            gameLoop();
+        }
+        
+        function levelUp() {
+            gameActive = false; // Stop game loop while modal is shown
+            level++;
+            score += 50;
+            updateUI();
+            showModal("Nível Concluído!", `Rede neural estabilizada. Roteando para o nível ${level}...`, "Próximo Nível");
+        }
+
+        function gameOver(message) {
+             gameActive = false; // Stop game loop
+             score = 0;
+             level = 1;
+             updateUI();
+             showModal("Falha na Conexão!", message, "Tentar Novamente");
+        }
+
+        function resetGame() {
+            gameActive = false; // Stop any current game loop
+            score = 0;
+            level = 1;
+            updateUI();
+            startGame();
+        }
+        
+        function updateUI() {
+            levelDisplay.textContent = level;
+            scoreDisplay.textContent = score;
+        }
+
+        function gameLoop() {
+            if (!gameActive) {
+                return; // Stop the animation loop
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- MODAL, ANIMAÇÃO DE TEXTO & EVENT LISTENERS ---
+        function typeWriter(element, text, onComplete) {
+            let i = 0;
+            element.innerHTML = ""; // Limpa o conteúdo
+            const typing = setInterval(() => {
+                if (i < text.length) {
+                    element.textContent += text.charAt(i);
+                    i++;
+                } else {
+                    clearInterval(typing);
+                    typeWriterCursor.style.display = 'none'; // Esconde o cursor piscando
+                    if (onComplete) onComplete();
+                }
+            }, 50); // Velocidade da digitação
+        }
+        
+        function showModal(title, text, buttonText) {
+            gameActive = false;
+            modalTitle.textContent = title;
+            startButton.textContent = buttonText;
+            
+            modalText.textContent = text;
+            typeWriterCursor.style.display = 'none';
+            startButton.classList.remove('opacity-0', 'cursor-not-allowed');
+            startButton.classList.add('animate-neon-pulse-slow');
+            
+            modal.style.opacity = '1';
+            modal.style.transform = 'scale(1)';
+            modal.style.pointerEvents = 'auto';
+        }
+
+        function hideModal() {
+            modal.style.opacity = '0';
+            modal.style.transform = 'scale(0.9)';
+            modal.style.pointerEvents = 'none';
+        }
+        
+        window.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowUp': case 'w': movePlayer(0, -1); break;
+                case 'ArrowDown': case 's': movePlayer(0, 1); break;
+                case 'ArrowLeft': case 'a': movePlayer(-1, 0); break;
+                case 'ArrowRight': case 'd': movePlayer(1, 0); break;
+            }
+        });
+
+        startButton.addEventListener('click', startGame);
+        resetButton.addEventListener('click', resetGame);
+        
+        function drawStaticBackground() {
+            const bgCanvas = document.getElementById('neon-canvas-bg');
+            const bgCtx = bgCanvas.getContext('2d');
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            const w = bgCanvas.width;
+            const h = bgCanvas.height;
+            bgCtx.clearRect(0, 0, w, h);
+            bgCtx.strokeStyle = '#00FFFF';
+            bgCtx.lineWidth = 0.5;
+            bgCtx.globalAlpha = 0.04;
+            bgCtx.shadowColor = '#00FFFF';
+            bgCtx.shadowBlur = 1;
+            const gridSize = 80;
+            for (let x = gridSize; x < w; x += gridSize) {
+                bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); bgCtx.stroke();
+            }
+            for (let y = gridSize; y < h; y += gridSize) {
+                bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); bgCtx.stroke();
+            }
+            bgCtx.globalAlpha = 1; bgCtx.shadowBlur = 0;
+        }
+
+        window.addEventListener('load', () => {
+            drawStaticBackground();
+            
+            const canvasContainer = canvas.parentElement;
+            const size = Math.min(canvasContainer.clientWidth, 700);
+            canvas.width = size;
+            canvas.height = size;
+
+            TILE_SIZE = Math.floor(size / 21);
+            if (TILE_SIZE < 2) TILE_SIZE = 2; // Prevent TILE_SIZE from being too small
+            if (TILE_SIZE % 2 !== 0) TILE_SIZE--;
+            
+            // Inicia a animação de "boot"
+            const bootText = "OBJETIVO: Guie o pulso de dados (ciano) até o portal (verde), coletando pontos de conhecimento (verde) e desviando dos erros (magenta).";
+            typeWriter(modalText, bootText, () => {
+                // Quando a animação termina, mostra e anima o botão
+                startButton.classList.remove('opacity-0', 'cursor-not-allowed');
+                startButton.classList.add('animate-neon-pulse-slow');
+            });
+        });
+        window.addEventListener('resize', drawStaticBackground);
+
+    </script>
+</body>
+</html>
+

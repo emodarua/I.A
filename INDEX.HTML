@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Simples: Menu Neon High-Tech</title>
+    <!-- Carregamento do Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração de Cores e Fontes Neon/Dark -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'dark-primary': '#0A0A0A', // Fundo principal ultra-escuro
+                        'light-subtle': '#E5E7EB', // Texto principal (cinza suave)
+                        'accent-neon-cyan': '#00FFFF', // Ciano Elétrico (Destaque Principal)
+                        'accent-neon-magenta': '#FF00FF', // Magenta Elétrico
+                        'accent-neon-green': '#39FF14', // Verde Elétrico (Mantido como cor auxiliar)
+                    },
+                    keyframes: {
+                        'fade-in-up': {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'neon-pulse': {
+                            '0%, 100%': { 'box-shadow': '0 0 10px #00FFFF, 0 0 20px #00FFFF, 0 0 40px rgba(0, 255, 255, 0.4)' },
+                            '50%': { 'box-shadow': '0 0 15px #00FFFF, 0 0 30px #00FFFF, 0 0 50px rgba(0, 255, 255, 0.6)' },
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fade-in-up 1s ease-out',
+                        'neon-pulse-slow': 'neon-pulse 8s ease-in-out infinite alternate',
+                    }
+                },
+            }
+        }
+    </script>
+    <style>
+        /* Estilização para o gradiente de fundo sutil Neon */
+        .background-glow {
+            position: fixed; 
+            width: 70vw;
+            height: 70vh;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.15) 0%, rgba(10, 10, 10, 0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.8;
+            animation: neon-pulse-slow 8s ease-in-out infinite alternate;
+        }
+
+        /* Canvas para o fundo estático (Grid/Circuito) */
+        #neon-canvas {
+            position: fixed; 
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Classes de animação específicas para o JavaScript (microinterações) */
+        .menu-item {
+            transition: transform 0.3s ease-out, box-shadow 0.3s ease-out, background-color 0.3s ease;
+        }
+
+        /* Efeito de "levantar" e Neon Glow nos botões */
+        .menu-item:hover {
+            transform: translateY(-8px) scale(1.03); 
+        }
+
+        /* Classes de glow específicas para cada botão no hover */
+        .glow-cyan:hover { box-shadow: 0 15px 30px -5px rgba(0, 255, 255, 0.5), 0 0 20px rgba(0, 255, 255, 0.6); }
+        .glow-magenta:hover { box-shadow: 0 15px 30px -5px rgba(255, 0, 255, 0.5), 0 0 20px rgba(255, 0, 255, 0.6); }
+        
+        /* Estilização para a Mensagem (Toast) */
+        #message-box {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 1rem 1.5rem;
+            background-color: #1a1a1a;
+            color: #00FFFF;
+            border: 2px solid #00FFFF;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 255, 255, 0.4);
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            transform: translateY(100%);
+        }
+        #message-box.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="font-sans bg-dark-primary text-light-subtle min-h-screen relative overflow-x-hidden flex flex-col items-center">
+
+    <!-- Canvas para o Fundo Estático (Grid/Circuito) -->
+    <canvas id="neon-canvas"></canvas>
+
+    <!-- Efeito de Fundo Sutil (Neon Glow Central) - Permanece para dar profundidade de cor -->
+    <div class="background-glow"></div>
+
+    <!-- Mensagem de Confirmação Temporária (Substitui alert()) -->
+    <!-- Mantido, mas não mais usado pelos botões de navegação, pode ser útil para outras microinterações -->
+    <div id="message-box"></div>
+    
+    <div class="container mx-auto px-6 py-10 lg:py-20 lg:max-w-6xl z-10">
+
+        <!-- Header e Título Principal -->
+        <header class="mb-16 text-center animate-fade-in-up">
+            <h1 class="text-5xl sm:text-7xl font-extrabold tracking-tight mb-4">
+                IA <span class="text-accent-neon-cyan">::</span> <span class="text-light-subtle">Descomplicada</span>
+            </h1>
+            <p class="text-2xl sm:text-3xl font-light text-gray-400">Portal de <strong class="text-accent-neon-cyan">Conhecimento e Uso</strong> da Inteligência Artificial.</p>
+        </header>
+
+        <!-- Seção Introdutória (Resumo) - CONTEÚDO EXPANDIDO -->
+        <section class="mb-20 p-8 bg-gray-900 rounded-3xl shadow-xl border border-gray-800 animate-fade-in-up" style="animation-delay: 0.2s;">
+            <h2 class="text-4xl font-bold mb-6 text-accent-neon-cyan border-b border-gray-700 pb-2">O Que é a I.A. na Prática?</h2>
+            
+            <p class="leading-relaxed mb-6 text-xl">
+                A Inteligência Artificial (I.A.) é, fundamentalmente, a habilidade de sistemas de computadores <strong class="text-accent-neon-magenta">simularem a inteligência humana</strong> para executar tarefas complexas. Isso inclui aprendizado, tomada de decisões, reconhecimento de padrões e percepção de linguagem. Longe da ficção, a IA é movida por <span class="text-accent-neon-cyan">algoritmos que aprendem com enormes volumes de dados</span>, um processo conhecido como *Machine Learning*.
+            </p>
+            
+            <p class="leading-relaxed mb-6 text-xl">
+                Essa tecnologia já está integrada ao seu dia a dia — desde o filtro de spam do seu e-mail e as sugestões de filmes, até assistentes virtuais e diagnósticos médicos. O poder da IA reside na sua capacidade de <strong class="text-neon-green">encontrar eficiências e resolver problemas</strong> em uma velocidade que supera a capacidade humana.
+            </p>
+            
+            <p class="leading-relaxed text-xl">
+                Neste portal, nosso foco é quebrar a complexidade e mostrar como <span class="text-accent-neon-cyan">você pode usar essa tecnologia poderosa</span> para otimizar seu trabalho, estudo e vida. <strong class="text-accent-neon-green">É tecnologia simples, para todos.</strong>
+            </p>
+        </section>
+
+        <!-- Seção de Menu (AGORA COM LINKS FUNCIONAIS) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-8 animate-fade-in-up" style="animation-delay: 0.4s;">
+            
+            <!-- Botão 1: Zona de Desafios (Jogos) - Neon Cyan -->
+            <!-- Link atualizado para 'jogo.html' -->
+            <a href="jogo.html" class="menu-item bg-gray-900 p-8 rounded-3xl border-4 border-accent-neon-cyan glow-cyan flex flex-col justify-between">
+                <div>
+                    <span class="text-5xl mb-4 block text-accent-neon-cyan transition duration-300">
+                        🎮
+                    </span>
+                    <h3 class="text-2xl font-semibold mb-3">Zona de Desafios (Jogos)</h3>
+                    <p class="text-base text-gray-400">Aprenda de forma lúdica. Teste seu conhecimento de I.A. com simulações e quizzes.</p>
+                </div>
+                <button class="mt-6 w-full py-3 bg-accent-neon-cyan text-dark-primary rounded-xl font-bold text-lg hover:bg-opacity-80 transition duration-300 shadow-md">
+                    Explorar Jogos
+                </button>
+            </a>
+
+            <!-- Botão 2: Fatos Rápidos e FAQ Essencial - Neon Magenta -->
+            <!-- Link atualizado para 'curiosidades.html' -->
+            <a href="curiosidades.html" class="menu-item bg-gray-900 p-8 rounded-3xl border-4 border-accent-neon-magenta glow-magenta flex flex-col justify-between">
+                <div>
+                    <span class="text-5xl mb-4 block text-accent-neon-magenta transition duration-300">
+                        💡
+                    </span>
+                    <h3 class="text-2xl font-semibold mb-3">Fatos Rápidos e FAQ Essencial</h3>
+                    <p class="text-base text-gray-400">Tudo que você precisa saber: curiosidades fascinantes e respostas diretas para as 10 grandes perguntas sobre I.A.</p>
+                </div>
+                <button class="mt-6 w-full py-3 bg-accent-neon-magenta text-dark-primary rounded-xl font-bold text-lg hover:bg-opacity-80 transition duration-300 shadow-md">
+                    Ver Informações
+                </button>
+            </a>
+
+        </section>
+
+        <!-- Rodapé Elegante (ESTRUTURADO) -->
+        <footer class="mt-24 pt-12 pb-8 border-t-2 border-accent-neon-cyan/50 animate-fade-in-up" style="animation-delay: 0.6s;">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto p-6 bg-gray-900/50 rounded-xl border border-gray-800 shadow-xl">
+                <!-- Coluna 1: Logo/Assinatura -->
+                <div class="text-center md:text-left">
+                    <h4 class="text-2xl font-extrabold mb-2 text-accent-neon-cyan">IA DESCOMPLICADA</h4>
+                    <p class="text-sm text-gray-500">Desenvolvido com paixão por <span class="text-accent-neon-magenta">Front-End Elegante</span>.</p>
+                </div>
+
+                <!-- Coluna 2: Links Rápidos (Placeholder) -->
+                <div class="text-center">
+                    <h5 class="text-lg font-semibold mb-3 text-light-subtle">Navegação Rápida</h5>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="text-gray-400 hover:text-accent-neon-cyan transition duration-300">Sobre Nós</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-accent-neon-cyan transition duration-300">Termos de Uso</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-accent-neon-cyan transition duration-300">Política de Privacidade</a></li>
+                    </ul>
+                </div>
+
+                <!-- Coluna 3: Contato/Social -->
+                <div class="text-center md:text-right">
+                    <h5 class="text-lg font-semibold mb-3 text-light-subtle">Conecte-se</h5>
+                    <div class="flex justify-center md:justify-end space-x-4">
+                        <a href="#" class="text-accent-neon-cyan hover:text-white transition duration-300 text-xl" title="LinkedIn">in</a>
+                        <a href="#" class="text-accent-neon-cyan hover:text-white transition duration-300 text-xl" title="GitHub">gh</a>
+                        <a href="#" class="text-accent-neon-cyan hover:text-white transition duration-300 text-xl" title="Twitter/X">X</a>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 text-center text-gray-600 text-xs">
+                © 2025 IA Descomplicada. Arquitetura por :: EMO PROGRAMS ::
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * Função para exibir uma mensagem temporária (Toast/Snackbar) em substituição ao alert().
+         * @param {string} message - A mensagem a ser exibida.
+         */
+        function showMessage(message) {
+            const msgBox = document.getElementById('message-box');
+            msgBox.textContent = message;
+            msgBox.classList.add('show');
+
+            // Remove a mensagem após 3 segundos
+            setTimeout(() => {
+                msgBox.classList.remove('show');
+            }, 3000);
+        }
+
+        /**
+         * Inicializa listeners de interação (como hover nos itens de menu).
+         */
+        function initInteractionListeners() {
+            // Listener de hover para o glow de fundo (mantido para microinteração)
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.addEventListener('mouseenter', () => {
+                    const glow = document.querySelector('.background-glow');
+                    // Reset e re-start da animação neon-pulse-slow
+                    glow.classList.remove('neon-pulse-slow');
+                    // eslint-disable-next-line
+                    void glow.offsetWidth; 
+                    glow.classList.add('neon-pulse-slow');
+                });
+            });
+        }
+        
+        // --- CÓDIGO JAVASCRIPT PARA FUNDO ESTÁTICO (CANVAS) ---
+
+        /**
+         * Desenha um fundo estático de grid/circuito no canvas, garantindo que o fundo combine com o visual.
+         */
+        function drawStaticBackground() {
+            const canvas = document.getElementById('neon-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 1. Configurar o canvas para o tamanho da janela
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            
+            // Limpa o canvas
+            ctx.clearRect(0, 0, w, h);
+
+            // Estilos para o Grid
+            ctx.strokeStyle = '#00FFFF'; // Cor Ciano
+            ctx.lineWidth = 0.5; // Linhas finas
+            ctx.globalAlpha = 0.04; // Opacidade muito baixa (sutil, para destacar o conteúdo)
+            ctx.shadowColor = '#00FFFF';
+            ctx.shadowBlur = 1; // Leve glow
+
+            const gridSize = 80;
+
+            // 2. Desenhar um Grid Horizontal e Vertical Sutil
+            for (let x = gridSize; x < w; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = gridSize; y < h; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            
+            // 3. Desenhar algumas linhas diagonais (simulando cabos/conexões)
+            ctx.globalAlpha = 0.02; // Ainda mais sutil
+            ctx.lineWidth = 1;
+            ctx.shadowBlur = 2;
+            
+            // Linha diagonal 1
+            ctx.beginPath();
+            ctx.moveTo(w * 0.05, 0);
+            ctx.lineTo(w * 0.95, h);
+            ctx.stroke();
+            
+            // Linha diagonal 2
+            ctx.beginPath();
+            ctx.moveTo(w * 0.95, 0);
+            ctx.lineTo(w * 0.05, h);
+            ctx.stroke();
+
+            // Resetar contexto
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+        }
+
+        // Inicialização e Listeners
+        window.onload = function () {
+             // 1. Desenha o fundo estático
+             drawStaticBackground();
+
+             // 2. Garante que o fundo seja redesenhado em resize
+             window.addEventListener('resize', drawStaticBackground);
+             
+             // 3. Inicializa as interações (apenas hover)
+             initInteractionListeners();
+        }
+    </script>
+</body>
+</html>
